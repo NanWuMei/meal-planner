@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>菜品助手 · 一周菜谱决策</title>
+<style>
+:root{
+  --bg:#f5f4ef; --card:#ffffff; --ink:#23241f; --mut:#8b887e; --line:#e7e4db;
+  --acc:#2f6b4f; --accsoft:#e7efe9; --warn:#b4552b; --warnsoft:#fbeee7;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  display:flex; justify-content:center; min-height:100vh;
+}
+.phone{width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; position:relative}
+@media (min-width:520px){
+  body{padding:24px 0; align-items:flex-start}
+  .phone{min-height:calc(100vh - 48px); border-radius:22px; overflow:hidden; box-shadow:0 18px 50px rgba(35,36,31,.12)}
+}
+header.hdr{position:sticky; top:0; z-index:20; background:rgba(245,244,239,.94); backdrop-filter:blur(8px); padding:16px 18px 12px; border-bottom:1px solid var(--line)}
+.hdr h1{margin:0; font-size:17px; font-weight:650; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+.hdr .sub{margin-top:3px; font-size:12px; color:var(--mut)}
+.badge{font-size:11px; font-weight:500; padding:1px 7px; border-radius:20px; background:var(--accsoft); color:var(--acc)}
+.badge.gray{background:#eeede8; color:var(--mut)}
+main{flex:1; padding:14px 16px 92px}
+nav.tab{position:sticky; bottom:0; z-index:20; display:grid; grid-template-columns:repeat(5,1fr); gap:2px; background:rgba(255,255,255,.96); backdrop-filter:blur(8px); border-top:1px solid var(--line); padding:9px 6px calc(9px + env(safe-area-inset-bottom))}
+nav.tab button{border:0; background:none; padding:7px 2px; font-size:12.5px; color:var(--mut); border-radius:9px; cursor:pointer; font-family:inherit; letter-spacing:.3px}
+nav.tab button.on{color:var(--acc); background:var(--accsoft); font-weight:650}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; margin-bottom:10px}
+.card.tight{padding:12px 13px}
+.sec{font-size:12px; color:var(--mut); margin:16px 2px 8px; letter-spacing:.3px}
+.sec:first-child{margin-top:2px}
+h2.tt{font-size:14px; margin:0 0 4px; font-weight:640}
+p.lead{margin:0 0 12px; font-size:13px; color:var(--mut); line-height:1.65}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px; padding:7px 13px; font-size:13px; font-family:inherit; cursor:pointer; transition:.12s}
+.chip:active{transform:scale(.97)}
+.chip.on{background:var(--acc); border-color:var(--acc); color:#fff}
+.chip.ghost{border-style:dashed; color:var(--mut)}
+.btn{display:block; width:100%; border:0; border-radius:12px; padding:13px; font-size:15px; font-family:inherit; font-weight:600; cursor:pointer; background:var(--acc); color:#fff; transition:.12s}
+.btn:active{transform:scale(.99); opacity:.94}
+.btn.sec2{background:#fff; color:var(--ink); border:1px solid var(--line)}
+.btn.ghost2{background:none; color:var(--mut); font-weight:500; font-size:13px; padding:10px}
+.btn[disabled]{background:#ddd9cf; color:#fff; cursor:not-allowed}
+.row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.row.tight{margin-bottom:6px}
+.mini{font-size:12px; color:var(--mut)}
+.day{display:flex; align-items:center; gap:12px; padding:12px 13px; border-bottom:1px solid var(--line)}
+.day:last-child{border-bottom:0}
+.day .d{width:44px; flex:none; font-size:11px; color:var(--mut); line-height:1.35}
+.day .d b{display:block; font-size:15px; color:var(--ink); font-weight:600}
+.day .m{flex:1; min-width:0}
+.day .m .n{font-size:15px; font-weight:600; display:block}
+.day .m .t{font-size:11.5px; color:var(--mut); margin-top:2px; display:block}
+.day .sw{border:1px solid var(--line); background:#fff; border-radius:9px; padding:6px 10px; font-size:12px; color:var(--acc); font-family:inherit; cursor:pointer; font-weight:500}
+.day.off{opacity:.55}
+.day.off .m .n{font-weight:500; color:var(--mut)}
+.tag{display:inline-block; font-size:11px; padding:1px 6px; border-radius:5px; background:#f1efe8; color:var(--mut); margin-right:4px}
+.total{display:flex; justify-content:space-between; align-items:baseline; padding:12px 13px; font-size:13px; color:var(--mut)}
+.total b{font-size:19px; color:var(--ink)}
+.over{color:var(--warn)}
+.timeline{margin-top:2px}
+.tl{display:flex; align-items:center; gap:8px; padding:4px 0; font-size:12.5px; color:var(--mut)}
+.tl .dot{width:16px; height:16px; border-radius:50%; border:1.5px solid var(--line); background:#fff; display:flex; align-items:center; justify-content:center; font-size:10px; flex:none; color:#fff}
+.tl.on .dot{background:var(--acc); border-color:var(--acc)}
+.tl.on .tx{color:var(--ink)}
+.tl.cur .tx{font-weight:640}
+.tl.cur .dot{box-shadow:0 0 0 3px var(--accsoft)}
+.item{display:flex; align-items:center; gap:10px; padding:9px 13px; border-bottom:1px solid var(--line); font-size:13.5px}
+.item:last-child{border-bottom:0}
+.item .nm{flex:1; min-width:0}
+.item .nm .u{font-size:11px; color:var(--mut); display:block}
+.item .pr{font-size:12px; color:var(--mut); width:52px; text-align:right}
+.ck{width:18px; height:18px; flex:none; border:1.5px solid #c9c5ba; border-radius:5px; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; padding:0; font-family:inherit}
+.ck.on{background:var(--acc); border-color:var(--acc)}
+.pill{border:0; background:var(--accsoft); color:var(--acc); border-radius:999px; padding:8px 15px; font-size:12.5px; font-family:inherit; font-weight:600; cursor:pointer}
+.item.done .nm{text-decoration:line-through; color:var(--mut)}
+.stepbig{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:22px 18px; min-height:210px; display:flex; flex-direction:column; justify-content:center}
+.stepbig .idx{font-size:11px; color:var(--mut); letter-spacing:1px}
+.stepbig .txt{font-size:19px; line-height:1.7; margin-top:10px; font-weight:500}
+.timer{font-variant-numeric:tabular-nums; font-size:26px; font-weight:600; letter-spacing:1px}
+.empty{text-align:center; padding:44px 20px; color:var(--mut); font-size:13px}
+.empty .big{font-size:26px; display:block; margin-bottom:10px; filter:grayscale(.4)}
+.logline{display:flex; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:12px; color:var(--mut)}
+.logline:last-child{border-bottom:0}
+.logline .tm{width:58px; flex:none; color:#a9a59a; font-variant-numeric:tabular-nums}
+.logline .ev{flex:1; color:var(--ink)}
+.logline .ev i{font-style:normal; color:var(--mut)}
+.note{font-size:11.5px; color:var(--mut); line-height:1.6; margin:8px 2px 0}
+.hint{background:var(--accsoft); color:#255741; border-radius:10px; padding:9px 11px; font-size:12px; line-height:1.6; margin-bottom:10px}
+.hint.warn{background:var(--warnsoft); color:#8a3f1d}
+.toast{position:fixed; left:50%; bottom:96px; transform:translate(-50%,8px); background:rgba(35,36,31,.92); color:#fff; font-size:13px; padding:9px 16px; border-radius:20px; opacity:0; pointer-events:none; transition:.2s; z-index:60; max-width:80%}
+.toast.on{opacity:1; transform:translate(-50%,0)}
+.split{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:340px; margin:0 auto}
+.two .btn{margin:0}
+/* ---- 智能助手（对话）：滚动区在外，输入栏固定贴底 ---- */
+.phone.chatmode{height:100vh; height:100dvh; overflow:hidden}
+.phone.chatmode main{overflow:hidden; padding:0; display:flex; flex-direction:column}
+.chatpage{flex:1 1 0; min-height:0; display:block !important; max-width:none; margin:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 16px 6px}
+@media (min-width:520px){ .phone.chatmode{height:calc(100vh - 48px)} }
+.msgrow{display:flex; align-items:flex-start; gap:8px; margin-bottom:12px}
+.msgrow.me{justify-content:flex-end}
+.ava{width:30px; height:30px; flex:none; border-radius:50%; background:var(--accsoft); color:var(--acc); font-size:12px; font-weight:650; display:flex; align-items:center; justify-content:center; margin-top:2px}
+.bubwrap{max-width:85%}
+.bub{border-radius:15px; padding:10px 12px; font-size:13.5px; line-height:1.65; word-break:break-word}
+.msgrow.me .bub{background:var(--acc); color:#fff; border-radius:15px 15px 5px 15px}
+.msgrow .bub{background:#fff; border:1px solid var(--line); border-radius:15px 15px 15px 5px}
+.time{font-size:10px; color:#b7b3a8; margin-top:4px}
+.msgrow.me .time{text-align:right}
+.dots{padding:3px 0}
+.dots span{display:inline-block; width:5px; height:5px; border-radius:50%; background:#bcb8ac; margin-right:4px; animation:blink 1.1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}
+.dots span:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,70%,100%{opacity:.22}35%{opacity:1}}
+.trace{display:flex; flex-wrap:wrap; gap:5px; margin-top:8px}
+.trace span{font-size:10.5px; color:var(--mut); background:#f2f0e9; border-radius:6px; padding:2px 6px; white-space:nowrap}
+.trace span.run{background:var(--accsoft); color:var(--acc)}
+.chatcard{margin-top:9px; border:1px solid var(--line); border-radius:11px; overflow:hidden}
+.chatcard .r{display:flex; justify-content:space-between; gap:8px; padding:7px 10px; border-bottom:1px solid var(--line); font-size:12.5px; align-items:center}
+.chatcard .r:last-child{border-bottom:0}
+.chatcard .r b{font-weight:640}
+.chatcard .r.mut{color:var(--mut)}
+.chatbtns{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:9px}
+.chatbtns button{border-radius:10px; padding:9px; font-size:12.5px; font-family:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink)}
+.chatbtns button.pri{background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600}
+.quick{display:flex; flex-wrap:wrap; gap:7px; margin:2px 0 8px}
+.quick button{border:1px solid var(--line); background:#fff; border-radius:13px; padding:7px 11px; font-size:12.5px; font-family:inherit; color:var(--ink); cursor:pointer; text-align:left; line-height:1.4}
+.composer{flex:none; position:relative; z-index:5; display:flex; gap:8px; align-items:center; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line)}
+.composer .fake{flex:1; text-align:left; border:1px solid var(--line); background:#fff; border-radius:999px; padding:10px 15px; font-size:13px; color:var(--mut); font-family:inherit; cursor:pointer}
+.composer .mic{flex:none; width:40px; height:40px; border-radius:50%; border:0; background:var(--acc); color:#fff; font-size:15px; cursor:pointer}
+.sheetmask{position:fixed; inset:0; z-index:90; background:rgba(28,29,25,.46); display:flex; align-items:center; justify-content:center; padding:18px}
+.sheet{width:100%; max-width:430px; background:#fff; border-radius:16px; padding:18px 16px 14px; max-height:82vh; overflow:auto; box-shadow:0 20px 50px rgba(20,20,16,.22)}
+.sheet .tt2{margin:0 0 2px; font-size:15px; font-weight:650}
+.sheet .sub2{margin:0 0 12px; font-size:12px; color:var(--mut)}
+.sheet button{display:block; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:11px; padding:11px 12px; margin-bottom:8px; font-family:inherit; cursor:pointer}
+.sheet .q{display:block; font-size:13.5px; line-height:1.5; color:var(--ink)}
+.sheet .w{display:block; font-size:11.5px; color:var(--mut); margin-top:3px}
+.sheet .chips button{display:inline-block; width:auto; margin:0; border-radius:999px; padding:7px 13px; font-size:13px}
+.sheet .btn{display:block; width:100%; text-align:center; margin:0; background:var(--acc); color:#fff; border:0; border-radius:12px; padding:13px; font-size:15px; font-weight:600}
+.sheet .btn.sec2{background:#fff; color:var(--ink); border:1px solid var(--line)}
+.sheet .btn.ghost2{background:none; color:var(--mut); border:0; font-weight:500; font-size:13px; padding:10px}
+.kv{display:flex; justify-content:space-between; font-size:13px; padding:6px 0}
+.kv span:first-child{color:var(--mut)}
+.req{font-size:10px; color:#c2410c; background:#fff3e8; border-radius:4px; padding:1px 5px; margin-left:4px; vertical-align:1px}
+.dft{font-size:10px; color:#6b7280; background:#f1f2f4; border-radius:4px; padding:1px 5px; margin-left:4px; vertical-align:1px}
+.prefbar{display:flex; align-items:center; justify-content:space-between; gap:8px; background:#f6f7f5; border:1px solid var(--line); border-radius:11px; padding:8px 10px; margin-bottom:10px}
+.prefbar span{font-size:11.5px; color:var(--mut); line-height:1.5}
+.prefbar button{flex:none; border:0; background:none; color:#2f6b4f; font-size:12px; font-family:inherit; cursor:pointer; padding:2px 0}
+.big-empty .big{font-size:30px}
+
+/* ---- 页面容器 / 头部操作 ---- */
+.page{display:flex; flex-direction:column; width:100%; max-width:860px; margin:0 auto; flex:1; min-height:0}
+.h1row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.hdrbtn{border:1px solid var(--line); background:#fff; color:var(--mut); font-size:11.5px; padding:4px 10px; border-radius:999px; font-family:inherit; cursor:pointer; white-space:nowrap}
+.hdrbtn:hover{color:var(--ink); border-color:#d5d1c6}
+.del{border:0; background:none; color:#c3beb2; font-size:13px; line-height:1; padding:5px 3px; cursor:pointer; font-family:inherit; flex:none}
+.del:hover{color:var(--warn)}
+.sheet{position:relative}
+.sheet .x{position:absolute; right:10px; top:10px; display:flex; align-items:center; justify-content:center; width:28px; height:28px; margin:0; padding:0; border-radius:50%; border:0; background:#f1efe8; color:var(--mut); font-size:13px; cursor:pointer}
+.sheet .x:hover{background:#e9e6dc; color:var(--ink)}
+.addrow{display:flex; align-items:center; gap:8px; padding:8px 0; font-size:12px; color:var(--mut)}
+
+/* ---- 宽屏：网页版（左侧导航 + 右侧内容） ---- */
+@media (min-width:900px){
+  body{padding:20px; align-items:stretch; background:#e9e7e0}
+  .phone{max-width:1180px; min-height:0; height:calc(100vh - 40px); display:grid; grid-template-columns:236px 1fr; grid-template-rows:auto 1fr; border-radius:16px; box-shadow:0 16px 44px rgba(35,36,31,.14); overflow:hidden}
+  .phone.chatmode{height:calc(100vh - 40px)}
+  header.hdr{grid-column:1/-1; grid-row:1; padding:15px 24px 13px; background:var(--bg)}
+  main{grid-column:2; grid-row:2; overflow-y:auto; padding:20px 26px 32px; background:#fbfaf7}
+  .phone.chatmode main{padding:0; background:#fbfaf7}
+  .chatpage{max-width:860px; margin:0 auto; width:100%; padding:20px 2px 8px}
+  nav.tab{grid-column:1; grid-row:2; position:static; display:flex; flex-direction:column; align-items:stretch; gap:3px; border-top:0; border-right:1px solid var(--line); background:#f7f6f1; padding:14px 12px; align-self:stretch}
+  nav.tab button{text-align:left; padding:10px 13px; font-size:13.5px; border-radius:9px}
+  nav.tab button.on{background:#fff; box-shadow:inset 0 0 0 1px var(--line)}
+  .bubwrap{max-width:76%}
+  .composer{width:100%; max-width:860px; margin:0 auto; padding:12px 2px 16px}
+  .sheet{max-width:520px; margin-bottom:0; padding:20px 20px 16px}
+  .toast{bottom:32px}
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="hdr">
+    <div class="h1row">
+      <h1><span>菜品助手</span></h1>
+      <button class="hdrbtn" id="hdrClear" data-act="chatclear" style="display:none">清空对话</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <nav class="tab">
+    <button data-go="chat">助手</button>
+    <button data-go="plan">计划</button>
+    <button data-go="list">清单</button>
+    <button data-go="cook">做饭</button>
+    <button data-go="fb">反馈</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================
+   菜品助手 · 一周菜谱决策
+   ========================================================== */
+
+/* ---------- 菜品库 ---------- */
+const DISHES = [
+  {id:'d1', name:'番茄炒蛋', min:12, main:'蛋', diff:'新手', dur:'≤15', t:['鲜甜','家常','炒','蛋'], al:['含蛋'],
+   ing:[{n:'西红柿',q:200,u:'g',cat:'蔬菜'},{n:'鸡蛋',q:2,u:'个',cat:'肉蛋'},{n:'小葱',q:10,u:'g',cat:'蔬菜'}],
+   steps:['鸡蛋打散，加一小撮盐搅匀','热锅下油，倒蛋液炒到刚凝固就盛出','西红柿切块下锅炒出汁，回锅蛋翻匀出锅'],
+   fail:'蛋要单独炒好先盛出，和西红柿一起下锅会炒老', timer:0},
+
+  {id:'d2', name:'青椒肉丝', min:15, main:'猪', diff:'一般', dur:'≤15', t:['咸鲜','家常','炒','猪'], al:[],
+   ing:[{n:'青椒',q:150,u:'g',cat:'蔬菜'},{n:'猪里脊',q:120,u:'g',cat:'肉蛋'},{n:'生抽',q:15,u:'ml',cat:'调料'},{n:'淀粉',q:10,u:'g',cat:'调料'}],
+   steps:['肉丝加生抽淀粉抓匀，腌 5 分钟','热油下肉丝快速滑散，变色盛出','青椒丝炒到断生，回锅肉丝合炒 30 秒'],
+   fail:'肉丝下锅别立刻翻，等定型再滑散才不粘', timer:0},
+
+  {id:'d3', name:'蒜蓉西兰花', min:12, main:'叶菜', diff:'新手', dur:'≤15', t:['清淡','家常','炒','叶菜'], al:[],
+   ing:[{n:'西兰花',q:200,u:'g',cat:'蔬菜'},{n:'大蒜',q:20,u:'g',cat:'蔬菜'}],
+   steps:['西兰花掰小朵，淡盐水泡 5 分钟冲净','水开下锅焯 1 分钟，捞出沥干','蒜末爆香，下西兰花大火翻 30 秒，加盐出锅'],
+   fail:'焯水超过 1 分钟就发黄发软', timer:60},
+
+  {id:'d4', name:'手撕包菜', min:10, main:'叶菜', diff:'新手', dur:'≤15', t:['咸鲜','家常','炒','叶菜'], al:['含辣'],
+   ing:[{n:'包菜',q:250,u:'g',cat:'蔬菜'},{n:'大蒜',q:10,u:'g',cat:'蔬菜'},{n:'生抽',q:10,u:'ml',cat:'调料'},{n:'干辣椒',q:3,u:'g',cat:'调料'}],
+   steps:['包菜手撕成片，冲净后彻底沥干','蒜片和干辣椒小火爆香','下包菜大火快炒，沿锅边淋生抽，1 分钟出锅'],
+   fail:'包菜带水下锅会出汤，一定沥干', timer:0},
+
+  {id:'d5', name:'酸辣土豆丝', min:15, main:'根茎', diff:'一般', dur:'≤15', t:['酸甜','家常','炒','根茎'], al:['含辣'],
+   ing:[{n:'土豆',q:200,u:'g',cat:'蔬菜'},{n:'干辣椒',q:3,u:'g',cat:'调料'},{n:'醋',q:15,u:'ml',cat:'调料'},{n:'大蒜',q:10,u:'g',cat:'蔬菜'}],
+   steps:['土豆切细丝，清水泡 5 分钟洗掉淀粉','干辣椒蒜末爆香','下土豆丝大火炒 2 分钟，沿锅边淋醋出锅'],
+   fail:'不泡水会粘成一坨，泡到水变清为止', timer:0},
+
+  {id:'d6', name:'可乐鸡翅', min:25, main:'鸡', diff:'新手', dur:'15–30', t:['鲜甜','家常','焖','鸡'], al:[],
+   ing:[{n:'鸡翅',q:300,u:'g',cat:'肉蛋'},{n:'可乐',q:330,u:'ml',cat:'调料'},{n:'生抽',q:20,u:'ml',cat:'调料'},{n:'姜',q:10,u:'g',cat:'蔬菜'}],
+   steps:['鸡翅两面划刀，冷水下锅焯 3 分钟捞出','少油煎到两面微黄','倒可乐和生抽、姜片，中小火焖 15 分钟收汁'],
+   fail:'收汁要盯着，糖分高，一不留神就糊底', timer:900},
+
+  {id:'d7', name:'麻婆豆腐', min:20, main:'豆制品', diff:'一般', dur:'15–30', t:['麻辣','川','煮','豆制品'], al:['含辣'],
+   ing:[{n:'豆腐',q:400,u:'g',cat:'肉蛋'},{n:'豆瓣酱',q:20,u:'g',cat:'调料'},{n:'花椒',q:3,u:'g',cat:'调料'},{n:'小葱',q:10,u:'g',cat:'蔬菜'},{n:'淀粉',q:10,u:'g',cat:'调料'}],
+   steps:['豆腐切块，淡盐水里焯 1 分钟去豆腥','豆瓣酱小火炒出红油，加水煮开','下豆腐煮 3 分钟，晃锅勾芡，撒花椒面和葱花'],
+   fail:'别用锅铲翻，晃锅才不会把豆腐弄碎', timer:180},
+
+  {id:'d8', name:'清蒸鲈鱼', min:20, main:'鱼', diff:'需要技巧', dur:'15–30', tool:'蒸锅', t:['清淡','粤','蒸','鱼'], al:['含海鲜'],
+   ing:[{n:'鲈鱼',q:400,u:'g',cat:'肉蛋'},{n:'姜',q:15,u:'g',cat:'蔬菜'},{n:'小葱',q:15,u:'g',cat:'蔬菜'},{n:'生抽',q:15,u:'ml',cat:'调料'}],
+   steps:['鱼洗净擦干，两面划刀，鱼肚铺姜片','水开后上锅蒸 8 分钟，关火焖 1 分钟','倒掉盘里的水，淋生抽、铺葱丝、浇一勺热油'],
+   fail:'蒸出来的汤一定倒掉，不然腥味全回去了', timer:480},
+
+  {id:'d9', name:'香菇滑鸡', min:28, main:'鸡', diff:'一般', dur:'15–30', t:['咸鲜','粤','蒸','鸡'], al:[],
+   ing:[{n:'鸡腿肉',q:250,u:'g',cat:'肉蛋'},{n:'香菇',q:100,u:'g',cat:'蔬菜'},{n:'生抽',q:15,u:'ml',cat:'调料'},{n:'淀粉',q:10,u:'g',cat:'调料'},{n:'姜',q:10,u:'g',cat:'蔬菜'}],
+   steps:['鸡腿肉切块，加生抽淀粉姜丝腌 10 分钟','香菇切片铺在盘底，鸡块码在上层','水开上锅蒸 12 分钟，出锅淋一勺热油'],
+   fail:'腌不够 10 分钟，肉会柴', timer:720},
+
+  {id:'d10', name:'白灼虾', min:12, main:'虾蟹', diff:'新手', dur:'≤15', t:['清淡','粤','煮','虾蟹'], al:['含海鲜'],
+   ing:[{n:'虾',q:250,u:'g',cat:'肉蛋'},{n:'姜',q:10,u:'g',cat:'蔬菜'},{n:'生抽',q:15,u:'ml',cat:'调料'},{n:'小葱',q:10,u:'g',cat:'蔬菜'}],
+   steps:['水里放姜片烧开','下虾煮 2 分钟，全部变红弯身就捞','生抽加葱姜末蘸着吃'],
+   fail:'超过 2 分钟肉就散了', timer:120}
+];
+
+/* ---------- 价格表：一包/一份的参考价 ---------- */
+const PRICE = {
+  '西红柿':{size:500,price:5,unit:'g'}, '鸡蛋':{size:1,price:.9,unit:'个'},
+  '小葱':{size:100,price:2,unit:'g'},   '青椒':{size:500,price:6,unit:'g'},
+  '猪里脊':{size:500,price:28,unit:'g'}, '生抽':{size:500,price:8,unit:'ml'},
+  '淀粉':{size:500,price:5,unit:'g'},   '西兰花':{size:500,price:6.5,unit:'g'},
+  '大蒜':{size:250,price:5,unit:'g'},   '包菜':{size:1000,price:4.5,unit:'g'},
+  '干辣椒':{size:50,price:4,unit:'g'},  '土豆':{size:500,price:3.5,unit:'g'},
+  '醋':{size:500,price:5,unit:'ml'},    '鸡翅':{size:500,price:20,unit:'g'},
+  '可乐':{size:330,price:3,unit:'ml'},  '姜':{size:250,price:5,unit:'g'},
+  '豆腐':{size:400,price:4,unit:'g'},   '豆瓣酱':{size:300,price:8,unit:'g'},
+  '花椒':{size:50,price:5,unit:'g'},    '鲈鱼':{size:500,price:25,unit:'g'},
+  '香菇':{size:250,price:8,unit:'g'},   '鸡腿肉':{size:500,price:18,unit:'g'},
+  '虾':{size:500,price:35,unit:'g'}
+};
+
+const AVOID = ['含香菜','含花生','含海鲜','含辣','含蛋','含乳制品','含内脏'];
+const DOW = ['周一','周二','周三','周四','周五','周六','周日'];
+
+/* ---------- 状态 ---------- */
+const KEY = 'caipin_agent_v1';
+let S = {
+  profile:null,        // {people, avoid[], days, maxMin, budget}
+  plan:null,           // {start, days[], confirmed, version, cost}
+  history:[],          // {dishId, date, best|worst}
+  pos:{}, neg:{},      // 口味权重
+  blacklist:[],        // 不想再吃的 dishId
+  checked:{},          // 清单勾选
+  chat:[],             // 对话消息
+  quick:null,          // 当前可点的预设指令
+  order:null,          // 淘宝闪购订单（模拟）
+  orderDraft:null,     // 下单面板里的地址与时间
+  extra:[],            // 手动加进清单的项
+  removed:[],          // 手动从清单删掉的项（按名称）
+  log:[]
+};
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const o = JSON.parse(raw); if(o && typeof o==='object') S = Object.assign(S,o); }
+  }catch(e){}
+}
+function log(ev, detail){
+  S.log.unshift({t:new Date().toISOString().slice(11,19), ev, detail:detail||''});
+  if(S.log.length>60) S.log.length=60;
+}
+
+/* ---------- 工具 ---------- */
+const $ = id => document.getElementById(id);
+const DISH = id => DISHES.find(d=>d.id===id) || null;
+function money(n){ return '¥' + (Math.round(n*10)/10).toFixed(1).replace(/\.0$/,''); }
+function mondayOf(d){
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const w = (x.getDay()+6)%7;           // 周一 = 0
+  x.setDate(x.getDate()-w);
+  return x;
+}
+function dateLabel(base, i){
+  const x = new Date(base.getFullYear(), base.getMonth(), base.getDate()+i);
+  return (x.getMonth()+1) + '/' + x.getDate();
+}
+function isoLocal(d){
+  const p = n => String(n).padStart(2,'0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._h); toast._h = setTimeout(()=>t.classList.remove('on'), 1700);
+}
+function ppl(){ return S.profile ? S.profile.people : 1; }
+
+/* ---------- 规则引擎 ---------- */
+// 硬过滤：忌口 / 过敏原 / 厨具 / 工作日时长 / 黑名单
+function hardOK(d, weekday, ignoreTime){
+  if(!S.profile) return false;
+  const p = S.profile;
+  if(d.al.some(a=>p.avoid.includes(a))) return false;
+  if(S.blacklist.includes(d.id)) return false;
+  if(d.tool && p.tools !== '都能用' && d.tool !== p.tools) return false;
+  if(!ignoreTime && weekday && d.min > p.maxMin) return false;
+  return true;
+}
+// 偏好打分：正权重加分，负权重扣分
+function scoreOf(d){
+  let s = 0;
+  d.t.forEach(t=>{ s += (S.pos[t]||0)*2 - (S.neg[t]||0)*3; });
+  const taste = (S.profile && S.profile.taste) || [];
+  d.t.forEach(t=>{ if(taste.indexOf(t)>=0) s += .8; });
+  if(d.diff==='新手') s += .3;
+  return s;
+}
+function cookDays(n){
+  if(n>=5) return [0,1,2,3,4];
+  if(n===4) return [0,1,3,4];
+  return [0,2,4];
+}
+
+// 生成 7 天计划
+function buildPlan(){
+  const base = mondayOf(new Date());
+  const willCook = cookDays(S.profile.days);
+  const days = [];
+  const used = new Set();
+  let prevMain = null;
+
+  for(let i=0;i<7;i++){
+    const cook = willCook.indexOf(i) >= 0;
+    let dish = null, relaxed = false;
+    if(cook){
+      const weekday = i < 5;
+      let cands = DISHES.filter(d=>hardOK(d,weekday) && !used.has(d.id) && d.main !== prevMain);
+      if(!cands.length) cands = DISHES.filter(d=>hardOK(d,weekday) && !used.has(d.id));
+      // 降级：工作日排不出，就放宽时长档，并在卡片上标出来
+      if(!cands.length && weekday){
+        cands = DISHES.filter(d=>hardOK(d,weekday,true) && !used.has(d.id) && d.main !== prevMain);
+        if(!cands.length) cands = DISHES.filter(d=>hardOK(d,weekday,true) && !used.has(d.id));
+        relaxed = cands.length > 0;
+      }
+      cands.sort((a,b)=> scoreOf(b)-scoreOf(a) || a.min-b.min);
+      if(cands.length){
+        dish = cands[0];
+        used.add(dish.id); prevMain = dish.main;
+      }
+    }
+    days.push({ i, dow:DOW[i], date:dateLabel(base,i), cook:!!cook, dishId: dish? dish.id : null, relaxed: relaxed });
+  }
+  const plan = { start: isoLocal(base), days, confirmed:false, version:1 };
+  plan.cost = planCost(plan);
+  return fitBudget(plan);
+}
+
+// 超预算：先换菜，不砍份量
+function fitBudget(plan){
+  const budget = S.profile.budget;
+  let guard = 0;
+  while(plan.cost > budget && guard < 3){
+    guard++;
+    // 找最贵的一道，换一道更便宜的合规菜
+    const rows = plan.days.filter(d=>d.cook).map(d=>({d, dish:DISH(d.dishId), c:costOf(d.dishId)}));
+    rows.sort((a,b)=>b.c-a.c);
+    let changed = false;
+    for(const r of rows){
+      const nowIds = plan.days.map(d=>d.dishId).filter(Boolean);
+      const cands = DISHES.filter(x=> hardOK(x, r.d.i<5) && !nowIds.includes(x.id) && costOf(x.id) < r.c - 2);
+      cands.sort((a,b)=> costOf(a.id)-costOf(b.id));
+      if(cands.length){
+        const old = costOf(r.d.dishId);
+        r.d.dishId = cands[0].id;
+        plan.cost = plan.cost - old + costOf(cands[0].id);
+        plan.cost = planCost(plan);
+        changed = true;
+        break;
+      }
+    }
+    if(!changed) break;
+  }
+  plan.over = Math.max(0, plan.cost - budget);
+  return plan;
+}
+
+// 单道菜成本（按包装向上取整）
+function costOf(dishId){
+  const d = DISH(dishId); if(!d) return 0;
+  let s = 0;
+  d.ing.forEach(i=>{
+    const p = PRICE[i.n]; if(!p) return;
+    const need = i.q * ppl();
+    const packs = Math.ceil(need / p.size);
+    s += packs * p.price;
+  });
+  return s;
+}
+
+// 清单聚合：同食材跨菜合并 + 克数向上取整
+function aggregate(plan){
+  const map = {};
+  plan.days.filter(d=>d.cook).forEach(day=>{
+    const d = DISH(day.dishId); if(!d) return;
+    d.ing.forEach(i=>{
+      const key = i.n;
+      if(!map[key]) map[key] = {n:i.n, cat:i.cat, u:i.u, need:0, usedBy:[]};
+      map[key].need += i.q * ppl();
+      if(map[key].usedBy.indexOf(d.name)<0) map[key].usedBy.push(d.name);
+    });
+  });
+  const rows = Object.keys(map).map(k=>{
+    const it = map[k], p = PRICE[k] || {size:100, price:3, unit:it.u};
+    // 取整：蔬菜 100g、肉蛋 50g、调料按包装
+    let need = it.need;
+    if(it.cat==='调料'){ need = Math.ceil(need/p.size) * p.size; }
+    else {
+      const step = p.unit==='个' ? 1 : (it.cat==='蔬菜' ? 100 : 50);
+      need = Math.max(step, Math.ceil(need/step)*step);
+    }
+    const packs = Math.max(1, Math.ceil(need / p.size));
+    return {
+      n:it.n, cat:it.cat, usedBy:it.usedBy, unit:p.unit,
+      show: (p.unit==='个' ? need + ' 个' : need + (p.unit==='ml'?' ml':' g')),
+      packs: packs,
+      packNote: (packs>1 && p.unit!=='个') ? packs+' 份' : '',
+      cost: Math.round(packs * p.price * 10)/10
+    };
+  });
+  const order = {'蔬菜':0, '肉蛋':1, '调料':2};
+  rows.sort((a,b)=> order[a.cat]-order[b.cat] || b.cost-a.cost);
+  return rows;
+}
+function planCost(plan){
+  return aggregate(plan).reduce((s,r)=> s + r.cost, 0);
+}
+
+/* ---------- 渲染 ---------- */
+let route = 'chat';
+let genBusy = false;
+let defOpen = false;
+
+function render(){
+  const app = $('app');
+  if(!S.profile && route!=='setup' && route!=='chat' && route!=='plan') route = 'setup';
+  const navKey = (route==='setup' || route==='me') ? 'chat' : route;
+  document.querySelectorAll('nav.tab button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.go === navKey);
+  });
+  updateHeader();
+  const ph = document.querySelector('.phone');
+  if(ph) ph.classList.toggle('chatmode', route==='chat');
+
+  if(route==='chat') app.innerHTML = viewChat();
+  else if(route==='setup') app.innerHTML = wrap(viewSetup());
+  else if(route==='plan') app.innerHTML = wrap(viewPlan());
+  else if(route==='list') app.innerHTML = wrap(viewList());
+  else if(route==='cook') app.innerHTML = wrap(viewCook());
+  else if(route==='fb') app.innerHTML = wrap(viewFb());
+  else if(route==='me') app.innerHTML = wrap(viewMe());
+  if(defOpen) app.insertAdjacentHTML('beforeend', defaultSheet());
+  updateHeader();
+}
+function wrap(html){ return '<div class="page">' + html + '</div>'; }
+
+function defaultSheet(){
+  const d = defProfile();
+  return `<div class="sheetmask" data-act="defclose">
+    <div class="sheet" data-act="sheetstay">
+      <button class="x" data-act="defclose" title="关闭">✕</button>
+      <p class="tt2">还没定偏好</p>
+      <p class="sub2">建议先花 30 秒选一下，排出来更贴胃口。不想选也行，就按默认排：</p>
+      <div class="chatcard">
+        <div class="r"><span>人数</span><span>${d.people} 人</span></div>
+        <div class="r"><span>忌口</span><span>无</span></div>
+        <div class="r"><span>口味偏好</span><span>不挑</span></div>
+        <div class="r"><span>每周做饭</span><span>${d.days} 天</span></div>
+        <div class="r"><span>单餐上限</span><span>≤ ${d.maxMin} 分钟</span></div>
+        <div class="r"><span>周预算</span><span>${money(d.budget)}</span></div>
+        <div class="r"><span>厨房条件</span><span>都能用</span></div>
+      </div>
+      <div style="height:12px"></div>
+      <button class="btn" data-act="edit">去选偏好</button>
+      <div style="height:8px"></div>
+      <button class="btn sec2" data-act="gendefault">就按默认排</button>
+    </div>
+  </div>`;
+}
+
+function updateHeader(){
+  const clr = $('hdrClear');
+  if(clr) clr.style.display = (route==='chat' && S.chat && S.chat.length) ? 'block' : 'none';
+}
+function dayIndex(){
+  if(!S.plan) return 1;
+  const start = new Date(S.plan.start + 'T00:00:00');
+  const diff = Math.floor((new Date() - start) / 86400000);
+  return Math.min(7, Math.max(1, diff + 1));
+}
+
+/* ---------- 1. 建档（全部预设选项） ---------- */
+function defProfile(){
+  return {people:1, avoid:[], taste:[], days:4, maxMin:30, budget:200, tools:'都能用'};
+}
+function viewSetup(){
+  const p = S.profile || defProfile();
+  const a = p.avoid, tst = p.taste || [];
+  return `
+  <p class="lead">排之前先把这 6 项定下来。只有人数和忌口必填，其余跳过就按默认值走，之后随时能改。</p>
+
+  <div class="sec">1 / 6　几个人吃 <span class="req">必填</span></div>
+  <div class="card tight">
+    <div class="chips">
+      <button class="chip ${p.people===1?'on':''}" data-act="ppl" data-v="1">1 人</button>
+      <button class="chip ${p.people===2?'on':''}" data-act="ppl" data-v="2">2 人</button>
+    </div>
+  </div>
+
+  <div class="sec">2 / 6　不吃什么（可多选） <span class="req">必填</span></div>
+  <div class="card tight">
+    <div class="chips">
+      ${AVOID.map(t=>`<button class="chip ${a.includes(t)?'on':''}" data-act="avoid" data-v="${t}">${t.replace('含','')}</button>`).join('')}
+    </div>
+    <p class="note">选了就从候选里整道剔除，蚝油、花生油这类连带项也算在内。都不忌就直接往下走。</p>
+  </div>
+
+  <div class="sec">3 / 6　口味偏好（可多选） <span class="dft">跳过按默认</span></div>
+  <div class="card tight">
+    <div class="chips">
+      ${['清淡','咸鲜','香辣','酸甜','酱香','鲜甜'].map(t=>`<button class="chip ${tst.includes(t)?'on':''}" data-act="taste" data-v="${t}">${t}</button>`).join('')}
+    </div>
+    <p class="note">选的会在排菜时加分，没选就按不挑处理。</p>
+  </div>
+
+  <div class="sec">4 / 6　一周做几天、单餐多久 <span class="dft">跳过按默认</span></div>
+  <div class="card tight">
+    <div class="chips">
+      ${[3,4,5].map(v=>`<button class="chip ${p.days===v?'on':''}" data-act="days" data-v="${v}">${v} 天${p.days===v?'':'　默认'}</button>`).join('')}
+    </div>
+    <div style="height:8px"></div>
+    <div class="chips">
+      ${[15,30].map(v=>`<button class="chip ${p.maxMin===v?'on':''}" data-act="max" data-v="${v}">≤ ${v} 分钟</button>`).join('')}
+    </div>
+    <p class="note">按周一到周五优先排，超时的菜不排进工作日。</p>
+  </div>
+
+  <div class="sec">5 / 6　一周买菜预算 <span class="dft">跳过按默认</span></div>
+  <div class="card tight">
+    <div class="chips">
+      ${[150,200,250,300].map(v=>`<button class="chip ${p.budget===v?'on':''}" data-act="budget" data-v="${v}">${v} 元</button>`).join('')}
+    </div>
+  </div>
+
+  <div class="sec">6 / 6　厨房有什么 <span class="dft">跳过按默认</span></div>
+  <div class="card tight">
+    <div class="chips">
+      ${['都能用','蒸锅','只有一口炒锅'].map(v=>`<button class="chip ${p.tools===v?'on':''}" data-act="tools" data-v="${v}">${v}</button>`).join('')}
+    </div>
+    <p class="note">没有蒸锅，清蒸鲈鱼这种就会被跳过。</p>
+  </div>
+
+  <div class="sec">就按这些排</div>
+  <div class="card">
+    ${profRows(p)}
+    <p class="note">确认没问题再生成；要改就点上面任意一项。</p>
+  </div>
+
+  <div style="height:14px"></div>
+  <button class="btn" data-act="start">确认偏好，生成这周计划</button>
+  ${S.profile?`<div style="height:8px"></div><button class="btn ghost2" data-act="clearprofile">清空偏好，重新来</button>`:''}`;
+}
+function profRows(p){
+  const t = p.taste && p.taste.length ? p.taste.join('、') : '不挑（默认）';
+  const av = p.avoid.length ? p.avoid.map(x=>x.replace('含','')).join('、') : '无';
+  const tl = p.tools==='都能用' ? '都能用（默认）' : p.tools;
+  return `
+  <div class="kv"><span>吃饭人数</span><b>${p.people} 人</b></div>
+  <div class="kv"><span>忌口过敏</span><b>${av}</b></div>
+  <div class="kv"><span>口味偏好</span><b>${t}</b></div>
+  <div class="kv"><span>每周做饭</span><b>${p.days} 天</b></div>
+  <div class="kv"><span>单餐上限</span><b>${p.maxMin} 分钟</b></div>
+  <div class="kv"><span>周预算</span><b>¥${p.budget}</b></div>
+  <div class="kv"><span>厨房条件</span><b>${tl}</b></div>`;
+}
+
+/* ---------- 2. 计划 ---------- */
+function viewPlan(){
+  if(!S.plan){
+    return `<div class="empty"><span class="big">🍳</span>还没有本周计划<br><br>
+      <div class="two">
+        <button class="btn" data-act="gen">生成 7 天计划</button>
+        <button class="btn" data-act="edit">先看偏好</button>
+      </div>
+      <p class="note" style="text-align:left">建议先在偏好里确认人数、忌口和口味，排出来的菜更贴你的胃口。</p></div>`;
+  }
+  const plan = S.plan;
+  const budget = S.profile.budget;
+  const over = plan.cost > budget;
+  const pp = S.profile;
+  const strip = `<div class="prefbar">
+      <span>${pp.people} 人　忌口${pp.avoid.length?pp.avoid.map(x=>x.replace('含','')).join('、'):'无'}　${pp.days} 天　≤${pp.maxMin} 分钟　¥${pp.budget}</span>
+      <button data-act="edit">改偏好</button></div>`;
+
+  let banner = '';
+  if(!plan.confirmed){
+    banner = `<div class="hint">计划还没确认。确认后才生成清单，也会在这周末来问你哪道最好吃。</div>`;
+  } else if(dayIndex() >= 4){
+    banner = `<div class="hint">今天是计划第 ${dayIndex()} 天。要不要花 1 分钟给这周打个分？<br>
+      <button class="btn sec2" style="margin-top:8px" data-act="go" data-v="fb">去反馈</button></div>`;
+  }
+
+  const rows = plan.days.map(d=>{
+    if(!d.cook){
+      return `<div class="day off"><div class="d"><b>${d.dow}</b>${d.date}</div>
+        <div class="m"><span class="n">不做饭</span><span class="t">这天留空，不占预算</span></div>
+        <button class="sw" data-act="dayon" data-i="${d.i}">排一道</button></div>`;
+    }
+    const dish = DISH(d.dishId);
+    if(!dish){
+      return `<div class="day"><div class="d"><b>${d.dow}</b>${d.date}</div>
+        <div class="m"><span class="n">没有可用菜品</span><span class="t">忌口或时长把候选筛空了</span></div></div>`;
+    }
+    return `<div class="day"><div class="d"><b>${d.dow}</b>${d.date}</div>
+      <div class="m"><span class="n">${dish.name}</span>
+        <span class="t"><span class="tag">${dish.min} 分钟</span><span class="tag">${dish.main}</span><span class="tag">${dish.diff}</span>${d.relaxed?'<span class="tag">时长放宽</span>':''}</span>
+      </div>
+      <button class="sw" data-act="swap" data-i="${d.i}">换一道</button>
+      <button class="del" data-act="dayoff" data-i="${d.i}" title="这天不做了">✕</button>
+    </div>`;
+  }).join('');
+
+  const overRow = over
+    ? `<div class="hint warn">按当前计划，清单合计 ${money(plan.cost)}，比预算多 ${money(plan.cost-budget)}。已经试过换菜，仍差这么多。</div>`
+    : '';
+
+  return `${strip}${banner}
+  <div class="card" style="padding:0;overflow:hidden">${rows}</div>
+  ${overRow}
+  <div class="total"><span>清单合计（含调料整包）</span><b class="${over?'over':''}">${money(plan.cost)}</b></div>
+  <div style="height:6px"></div>
+  ${plan.confirmed
+    ? `<button class="btn sec2" data-act="go" data-v="list">看清单</button>
+       <div style="height:8px"></div>
+       <button class="btn ghost2" data-act="replan">重新排这周</button>`
+    : `<button class="btn" data-act="confirm">确认这版计划</button>
+       <div style="height:8px"></div>
+       <button class="btn ghost2" data-act="gen">换一版</button>`}
+  <div style="height:8px"></div>
+  <button class="btn ghost2" data-act="clearplan">删掉这周计划，重新来</button>`;
+}
+
+/* ---------- 3. 清单 ---------- */
+const ORDER_STEPS = ['提交订单','商家接单','拣货打包','骑手取货','已送达'];
+const EXTRA_PRESETS = [
+  {n:'葱姜蒜', cat:'蔬菜', show:'1 份', cost:5},
+  {n:'鸡蛋', cat:'肉蛋', show:'10 个', cost:9.9},
+  {n:'牛奶', cat:'其他', show:'1 L', cost:12},
+  {n:'水果', cat:'其他', show:'1 份', cost:15},
+  {n:'大米', cat:'其他', show:'5 kg', cost:29}
+];
+/* 清单 = 计划聚合 + 手动添加 - 手动删除 */
+function listRows(){
+  const base = S.plan ? aggregate(S.plan) : [];
+  const add = (S.extra||[]).map(x=>({n:x.n, cat:x.cat, show:x.show, cost:x.cost, usedBy:['手动添加'], packNote:''}));
+  const del = S.removed || [];
+  return base.concat(add).filter(r=>del.indexOf(r.n)<0);
+}
+function liveRows(){ return listRows().filter(r=>!S.checked[r.n]); }
+function liveTotal(){ return liveRows().reduce((s,r)=>s+r.cost,0); }
+function orderCard(){
+  const o = S.order; if(!o) return '';
+  const line = ORDER_STEPS.map((s,i)=>`
+    <div class="tl ${i<=o.status?'on':''} ${i===o.status?'cur':''}">
+      <span class="dot">${i<o.status?'✓':''}</span><span class="tx">${s}</span>
+    </div>`).join('');
+  return `<div class="card">
+    <div class="row tight"><b>淘宝闪购 · ${o.no}</b><span class="mini">${o.status>=4?'已送达':'进行中'}</span></div>
+    <div class="mini" style="margin-bottom:9px">${o.addr} · ${o.slot} · 合计 ${money(o.total)}</div>
+    <div class="timeline">${line}</div>
+    ${o.missing?`<div class="hint" style="margin:10px 0 0">${o.missing}</div>`:''}
+    ${o.status>=4?`<div class="split" style="margin-top:10px">
+      <button class="btn sec2" data-act="orderAgain">再来一单</button>
+      <button class="btn sec2" data-act="go" data-v="cook">去做饭</button>
+    </div>`:''}
+  </div>`;
+}
+function viewList(){
+  if(!S.plan) return emptyBox('还没有计划', '先去生成一版周计划', 'plan');
+  const plan = S.plan;
+  const rows = listRows();
+  if(!rows.length) return emptyBox('清单是空的', '这一版计划里没有可用的菜，或者被你删光了', 'plan');
+  const groups = {};
+  rows.forEach(r=>{ (groups[r.cat] = groups[r.cat] || []).push(r); });
+
+  let html = '';
+  ['蔬菜','肉蛋','调料','其他'].forEach(cat=>{
+    if(!groups[cat]) return;
+    html += `<div class="sec">${cat}（${groups[cat].length} 项）</div>
+      <div class="card" style="padding:0;overflow:hidden">` +
+      groups[cat].map(r=>{
+        const key = r.n, on = !!S.checked[key];
+        return `<div class="item ${on?'done':''}">
+          <button class="ck ${on?'on':''}" data-act="ck" data-v="${r.n}">${on?'✓':''}</button>
+          <div class="nm">${r.n}<span class="u">${r.show}${r.packNote?' · 买'+r.packNote:''} · ${r.usedBy.join('、')}</span></div>
+          <div class="pr">${money(r.cost)}</div>
+          <button class="del" data-act="delitem" data-v="${r.n}" title="从清单删掉">✕</button>
+        </div>`;
+      }).join('') + `</div>`;
+  });
+
+  const have = rows.map(r=>r.n);
+  const presets = EXTRA_PRESETS.filter(p=>have.indexOf(p.n)<0);
+  const addBox = `<div class="sec">加一项（临时想买的）</div>
+    <div class="card tight">
+      <div class="chips">
+        ${presets.length
+          ? presets.map(p=>`<button class="chip ghost" data-act="additem" data-v="${p.n}">＋ ${p.n} ${money(p.cost)}</button>`).join('')
+          : '<span class="mini">这些都已经在清单里了</span>'}
+      </div>
+      <p class="note">这里加的是本周计划之外、临时要带的东西，会一起算进金额。</p>
+    </div>`;
+
+  const sum = rows.reduce((s,r)=> s + r.cost, 0);
+  const budget = S.profile ? S.profile.budget : 0;
+  const running = S.order && S.order.status < 4;
+
+  return `
+  ${orderCard()}
+  <div class="hint">同一食材跨菜合并，克数向上取整到能买到的量；调料按整包算。勾掉家里已有的，金额自动扣减。</div>
+  ${html}
+  ${addBox}
+  ${(S.removed||[]).length?`<button class="btn ghost2" data-act="undel">恢复删掉的 ${S.removed.length} 项</button>`:''}
+  <div class="total"><span>合计 ${rows.length} 项（预算 ${money(budget)}）</span><b class="${sum>budget?'over':''}">${money(sum)}</b></div>
+  <div style="height:8px"></div>
+  ${running
+    ? `<button class="btn" data-act="orderOpen">订单进行中 · 看进度</button>`
+    : `<button class="btn" data-act="orderOpen">一键下单 · 淘宝闪购（${money(liveTotal())}）</button>`}
+  <div style="height:8px"></div>
+  <button class="btn sec2" data-act="copy">复制清单</button>
+  ${orderSheet()}`;
+}
+function orderSheet(){
+  if(!S.orderDraft) return '';
+  const rows = liveRows();
+  const d = S.orderDraft;
+  const total = rows.reduce((s,r)=>s+r.cost,0);
+  return `<div class="sheetmask" data-act="orderClose">
+    <div class="sheet" data-act="sheetstay">
+      <button class="x" data-act="orderClose" title="关闭">✕</button>
+      <p class="tt2">一键下单 · 淘宝闪购</p>
+      <p class="sub2">清单已按「家里已有」扣减，共 ${rows.length} 项</p>
+
+      <div class="sec">送到</div>
+      <div class="chips" style="margin-bottom:12px">
+        ${['家（望京西园）','公司（中关村）'].map(x=>`<button class="chip ${d.addr===x?'on':''}" data-act="orderAddr" data-v="${x}">${x}</button>`).join('')}
+      </div>
+
+      <div class="sec">送达时间</div>
+      <div class="chips" style="margin-bottom:12px">
+        ${['尽快送达（30 分钟内）','今天 18:00–19:00','明天 09:00–10:00'].map(x=>`<button class="chip ${d.slot===x?'on':''}" data-act="orderSlot" data-v="${x}">${x}</button>`).join('')}
+      </div>
+
+      <div class="card tight">
+        ${rows.slice(0,5).map(r=>`<div class="kv"><span>${r.n} ${r.show}</span><span>${money(r.cost)}</span></div>`).join('')}
+        ${rows.length>5?`<div class="kv"><span>还有 ${rows.length-5} 项</span><span>—</span></div>`:''}
+        <div class="kv"><span>配送费 / 包装费</span><span>¥0</span></div>
+        <div class="kv"><span>合计</span><span><b>${money(total)}</b></span></div>
+      </div>
+
+      <div style="height:10px"></div>
+      <button class="btn" data-act="orderConfirm">确认下单</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost2" data-act="orderClose">再看看清单</button>
+    </div>
+  </div>`;
+}
+function advanceOrder(){
+  if(!S.order || S.order.status >= 4) return;
+  setTimeout(()=>{
+    if(!S.order) return;
+    S.order.status++;
+    if(S.order.status >= 4) S.order.doneAt = nowHM();
+    save(); render();
+    if(S.order.status < 4) advanceOrder();
+    else toast('已送达，可以开火了');
+  }, 900);
+}
+function emptyBox(title, desc, to){
+  return `<div class="empty big-empty"><span class="big">🗒</span>${title}<br><span class="mini">${desc}</span><br><br>
+    <button class="btn" style="max-width:200px;margin:0 auto" data-act="go" data-v="${to}">去计划页</button></div>`;
+}
+
+/* ---------- 4. 做饭 ---------- */
+let cookState = {dishId:null, step:0, left:0, timer:null};
+function viewCook(){
+  if(!S.plan) return emptyBox('还没有计划', '先排一版计划再来开火', 'plan');
+  const todayStr = dateLabel(mondayOf(new Date()), dayIndex()-1);
+  const todays = S.plan.days.filter(d=>d.cook && d.dishId && d.date===todayStr);
+
+  if(!cookState.dishId){
+    const list = S.plan.days.filter(d=>d.cook && d.dishId);
+    return `
+      <p class="lead">选今天做哪道。进厨房后一屏一步，手湿也能点。</p>
+      <div class="sec">计划里的菜</div>
+      <div class="card" style="padding:0;overflow:hidden">
+        ${list.map(d=>{
+          const dish = DISH(d.dishId);
+          const isToday = d.date === todayStr;
+          return `<div class="item">
+            <div class="nm">${dish.name}<span class="u">${d.dow} ${d.date} · ${dish.min} 分钟 · ${dish.diff}${isToday?' · 今天':''}</span></div>
+            <button class="sw" data-act="cook" data-v="${dish.id}">开始</button>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  const d = DISH(cookState.dishId);
+  const last = d.steps.length - 1;
+  const step = cookState.step;
+
+  return `
+  <div class="row tight">
+    <div><span style="font-weight:640">${d.name}</span> <span class="mini">第 ${step+1} / ${d.steps.length} 步</span></div>
+    <button class="btn ghost2" style="width:auto;padding:6px 10px" data-act="cookExit">退出</button>
+  </div>
+
+  <div class="stepbig">
+    <span class="idx">STEP ${step+1}</span>
+    <div class="txt">${d.steps[step]}</div>
+  </div>
+
+  <div style="height:10px"></div>
+  <div class="split">
+    <button class="btn sec2" data-act="step" data-v="-1" ${step===0?'disabled':''}>上一步</button>
+    <button class="btn" data-act="step" data-v="1" ${step===last?'disabled':''}>下一步</button>
+  </div>
+
+  ${d.timer ? `
+  <div class="sec">计时 ${Math.round(d.timer/60)} 分钟</div>
+  <div class="card tight">
+    <div class="row">
+      <span class="timer" id="timerTxt">${fmtTime(cookState.left || d.timer)}</span>
+      <span>
+        <button class="pill" data-act="timer" data-v="${cookState.timer?'stop':'start'}">${cookState.timer?'暂停':'开始计时'}</button>
+      </span>
+    </div>
+  </div>` : ''}
+
+  <div class="sec">最容易翻车的一点</div>
+  <div class="card tight"><span style="font-size:13.5px">${d.fail}</span></div>
+
+  <div style="height:8px"></div>
+  <button class="btn sec2" data-act="cookDone">做完了</button>`;
+}
+function fmtTime(s){ const m = Math.floor(s/60), ss = s%60; return m + ':' + String(ss).padStart(2,'0'); }
+
+/* ---------- 5. 反馈（T-3） ---------- */
+let fbChoice = {best:null, worst:null, ban:false};
+function viewFb(){
+  const done = S.history.filter(h=>h.date && h.dishId);
+  const pool = S.plan ? S.plan.days.filter(d=>d.cook && d.dishId).map(d=>({id:d.dishId, date:d.date, dow:d.dow})) : [];
+  if(!S.plan || !pool.length){
+    return emptyBox('还没有可反馈的菜', '确认计划、按计划做过饭之后再来', 'plan');
+  }
+  const total = S.history.length;
+
+  return `
+  <p class="lead">这周哪道最好吃、哪道最不好吃？点选就行，不用打字。</p>
+
+  <div class="sec">这周最好吃的是</div>
+  <div class="card tight"><div class="chips">
+    ${pool.map(x=>{
+      const d = DISH(x.id);
+      return `<button class="chip ${fbChoice.best===x.id?'on':''}" data-act="fbbest" data-v="${x.id}">${d.name}</button>`;
+    }).join('')}
+  </div></div>
+
+  <div class="sec">这周最不好吃的是</div>
+  <div class="card tight"><div class="chips">
+    ${pool.map(x=>{
+      const d = DISH(x.id);
+      return `<button class="chip ${fbChoice.worst===x.id?'on':''}" data-act="fbworst" data-v="${x.id}">${d.name}</button>`;
+    }).join('')}
+  </div>
+  <div style="margin-top:10px">
+    <button class="chip ${fbChoice.ban?'on':''}" data-act="fbban">这道以后都不做了</button>
+  </div></div>
+
+  <div class="sec">现在记到的偏好</div>
+  <div class="card tight">
+    <div class="kv"><span>爱吃的口味</span><span>${tagList(S.pos) || '还没有'}</span></div>
+    <div class="kv"><span>想避开的口味</span><span>${tagList(S.neg) || '还没有'}</span></div>
+    <div class="kv"><span>不再做的菜</span><span>${S.blacklist.length? S.blacklist.map(id=>DISH(id).name).join('、') : '无'}</span></div>
+    <div class="kv"><span>已记录反馈</span><span>${total} 次</span></div>
+  </div>
+
+  <div class="sec">撤销记录（点一下就删掉）</div>
+  <div class="card tight">
+    ${(S.blacklist.length || S.history.length)
+      ? `<div class="chips">
+          ${S.blacklist.map(id=>`<button class="chip ghost" data-act="unban" data-v="${id}">✕ ${DISH(id)?DISH(id).name:'已删菜'} 解除</button>`).join('')}
+          ${S.history.slice(0,8).map((h,i)=>`<button class="chip ghost" data-act="delhis" data-v="${i}">✕ ${DISH(h.dishId)?DISH(h.dishId).name:'—'} ${h.date||''}</button>`).join('')}
+        </div>
+        <p class="note">删掉的记录不再算「最近吃过」，对应的口味偏好也会减一档。</p>`
+      : '<span class="mini">还没有可以撤销的记录</span>'}
+  </div>
+
+  <div style="height:8px"></div>
+  <button class="btn" data-act="fbsave">记下，并排下周</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost2" data-act="fbskip">先记下，不排下周</button>`;
+}
+function tagList(m){
+  return Object.keys(m).filter(k=>m[k]>0).sort((a,b)=>m[b]-m[a]).slice(0,5).join('、');
+}
+
+/* ---------- 6. 记录 ---------- */
+function viewMe(){
+  const p = S.profile;
+  return `
+  <div class="sec">我的口味</div>
+  <div class="card tight">
+    ${p? `<div class="kv"><span>人数</span><span>${p.people} 人</span></div>
+    <div class="kv"><span>忌口</span><span>${p.avoid.length?p.avoid.map(x=>x.replace('含','')).join('、'):'无'}</span></div>
+    <div class="kv"><span>口味偏好</span><span>${(p.taste&&p.taste.length)?p.taste.join('、'):'不挑（默认）'}</span></div>
+    <div class="kv"><span>每周做饭</span><span>${p.days} 天</span></div>
+    <div class="kv"><span>单餐上限</span><span>≤ ${p.maxMin} 分钟</span></div>
+    <div class="kv"><span>周预算</span><span>${money(p.budget)}</span></div>
+    <div class="kv"><span>厨房条件</span><span>${p.tools||'都能用'}</span></div>`
+    : `<span class="mini">还没设偏好</span>`}
+  </div>
+
+  <div class="sec">操作记录</div>
+  <div class="card tight">
+    ${S.log.length ? S.log.slice(0,18).map(l=>`<div class="logline"><span class="tm">${l.t}</span><span class="ev">${l.ev}${l.detail?' <i>· '+l.detail+'</i>':''}</span></div>`).join('')
+      : `<span class="mini">还没有记录</span>`}
+  </div>
+
+  <div class="sec">设置</div>
+  <div class="card tight">
+    <div class="kv"><span>对话条数</span><span>${(S.chat||[]).length} 条</span></div>
+    <div class="kv"><span>清单手动项 / 删除项</span><span>${(S.extra||[]).length} / ${(S.removed||[]).length}</span></div>
+    <div class="kv"><span>记录保存</span><span>只在本设备</span></div>
+  </div>
+  <div style="height:8px"></div>
+  <button class="btn sec2" data-act="edit">改口味，重排</button>
+  <div style="height:8px"></div>
+  <div class="split">
+    <button class="btn sec2" data-act="chatclear">清空对话</button>
+    <button class="btn sec2" data-act="clearlog">清空操作记录</button>
+  </div>
+  <div style="height:8px"></div>
+  <button class="btn ghost2" data-act="reset">清空全部记录</button>`;
+}
+
+/* ---------- 7. 智能助手（一句话入口） ---------- */
+const SAY_LIST = [
+  {k:'p1', q:'我一个人住，不吃辣，一周做四天晚饭', w:'记住 1 人、不吃辣、每周做 4 天'},
+  {k:'p2', q:'排一下下周的晚饭', w:'排出一周计划，再算清单与预算'},
+  {k:'p3', q:'周四换成鱼', w:'给 3 个能换的菜，换完重算差价'},
+  {k:'p4', q:'清单发我', w:'按货架分区合并，克数取整，可复制'},
+  {k:'p5', q:'下一步', w:'做饭模式：大字一步一步来'},
+  {k:'p6', q:'计时十五分钟', w:'做饭模式：起一个 15 分钟计时'},
+  {k:'p7', q:'这周最好吃的是哪道？最不好吃的是哪道？', w:'问问这周哪道合胃口'},
+  {k:'p8', q:'麻婆豆腐难做吗', w:'先给结论，再分步说做法'}
+];
+const SAY = {};
+SAY_LIST.forEach(x=>{ SAY[x.k] = x.q; });
+
+let sheetOpen = false;
+let chatTimerH = null;
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function nowHM(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+
+function ensureChat(){
+  if(!S.chat || !S.chat.length){
+    S.chat = [{role:'ai', trace:[], card:'', t:nowHM(), text:
+      '我是「菜品规划助手」。说一句就行，剩下的我来跑：记住你的口味、筛菜、排一周、算清单和预算，排得不合适我自己重排。\n'+
+      (S.profile ? '不知道怎么说的话，点下面的输入栏挑一句。'
+        : '第一次用，先花 30 秒把人数和忌口定下来，我再开始排。')}];
+    if(!S.profile){
+      S.chat[0].card = `<div class="chatbtns">
+        <button class="pri" data-act="edit">花 30 秒设偏好</button>
+        <button data-act="chat" data-v="p1">用一句话说</button>
+      </div>`;
+    }
+  }
+}
+function quickChips(){
+  if(!S.profile) return [['p1','我一个人住，不吃辣，一周做四天晚饭'],['p2','排一下下周的晚饭'],['p8','麻婆豆腐难做吗']];
+  if(!S.plan) return [['p2','排一下下周的晚饭'],['p4','清单发我'],['p8','麻婆豆腐难做吗']];
+  return [['p4','清单发我'],['p3','周四换成鱼'],['p5','下一步'],['p7','这周最好吃的是哪道？']];
+}
+function scrollChat(){
+  if(route!=='chat') return;
+  const el = document.querySelector('.chatpage') || $('app');
+  try{ el.scrollTop = el.scrollHeight; }catch(e){}
+}
+
+function planCard(){
+  const p = S.plan; if(!p) return '';
+  const rows = p.days.map(d=>{
+    const dish = d.dishId ? DISH(d.dishId) : null;
+    const right = d.cook ? (dish ? dish.name : '排不出') : '不做饭';
+    return `<div class="r ${d.cook?'':'mut'}"><span>${d.dow} ${d.date}</span><span>${right}</span></div>`;
+  }).join('');
+  const over = p.cost > S.profile.budget;
+  return `<div class="chatcard">${rows}
+      <div class="r"><span>清单合计</span><span><b class="${over?'over':''}">${money(p.cost)}</b> / 预算 ${money(S.profile.budget)}</span></div>
+    </div>
+    <div class="chatbtns">
+      <button data-act="go" data-v="plan">看整页</button>
+      ${p.confirmed
+        ? `<button class="pri" data-act="go" data-v="list">看清单</button>`
+        : `<button class="pri" data-act="chatconfirm">确认这版</button>`}
+    </div>`;
+}
+function listCard(){
+  const rows = listRows();
+  const live = rows.filter(r=>!S.checked[r.n]);
+  const sum = live.reduce((s,r)=>s+r.cost,0);
+  const show = rows.slice(0,6).map(r=>{
+    const on = !!S.checked[r.n];
+    return `<div class="r ${on?'mut':''}"><span>${on?'✓ ':''}${r.n}</span><span>${r.show}</span></div>`;
+  }).join('');
+  return `<div class="chatcard">${show}
+      ${rows.length>6?`<div class="r mut"><span>还有 ${rows.length-6} 项</span><span>见整页</span></div>`:''}
+      <div class="r"><span>要买 ${live.length} 项</span><span><b>${money(sum)}</b></span></div>
+    </div>
+    <div class="chatbtns">
+      <button data-act="copy">复制清单</button>
+      <button data-act="go" data-v="list">按货架看</button>
+    </div>`;
+}
+function dishCard(id, extra){
+  const d = DISH(id); if(!d) return '';
+  return `<div class="chatcard">
+      <div class="r"><span>口味</span><span>${d.t[0]}</span></div>
+      <div class="r"><span>耗时 / 难度</span><span>${d.min} 分钟 · ${d.diff}</span></div>
+      ${d.steps.map((s,i)=>`<div class="r"><span style="width:14px;color:#8b887e">${i+1}</span><span style="flex:1">${s}</span></div>`).join('')}
+      <div class="r mut"><span>容易翻车</span><span style="max-width:68%;text-align:right">${d.fail}</span></div>
+    </div>
+    <div class="chatbtns">
+      <button data-act="cook" data-v="${d.id}">进厨房模式</button>
+      <button data-act="go" data-v="plan">看计划</button>
+    </div>${extra||''}`;
+}
+function pickDishForCook(){
+  if(cookState.dishId) return DISH(cookState.dishId);
+  const today = S.plan ? S.plan.days[dayIndex()-1] : null;
+  const first = S.plan ? S.plan.days.find(x=>x.cook && x.dishId) : null;
+  const id = (today && today.dishId) ? today.dishId : (first ? first.dishId : null);
+  if(!id) return null;
+  cookState = {dishId:id, step:0, left:DISH(id).timer||0, timer:null};
+  return DISH(id);
+}
+
+const CHAT_INTENTS = {
+  /* 1 建档：解析完先回读确认，不直接排 */
+  p1:{ tools:['记住口味'], run(){
+      S.profile = {people:1, avoid:['含辣'], taste:['咸鲜'], days:4, maxMin:30, budget:200, tools:'都能用'};
+      log('建档','1 人 / 不吃辣 / 每周 4 天');
+      return {text:'先跟你对一遍，我理解成下面这样：',
+        card:`<div class="chatcard">${profRows(S.profile)}</div>
+          <div class="chatbtns">
+            <button class="pri" data-act="chat" data-v="p2">都对，排下周</button>
+            <button data-act="edit">有一项要改</button>
+          </div>`,
+        chips:null};
+    }},
+  /* 2 规划：没有偏好就先建档，不生成 */
+  p2:{ tools:['看你的口味','筛菜','看菜谱','校验计划'], run(){
+      if(!S.profile){
+        return {text:'还差一步：生成之前建议先有你的偏好（几个人、不吃什么）。不选也行，我就按默认排：1 人、无忌口、每周 4 天、≤30 分钟、¥200。',
+          card:`<div class="chatbtns">
+            <button class="pri" data-act="edit">去选偏好</button>
+            <button data-act="chatdefault">按默认排</button>
+          </div>`, chips:null};
+      }
+      S.plan = buildPlan(); S.checked = {};
+      const p = S.plan, over = p.cost > S.profile.budget;
+      log('生成','计划 v'+p.version+' · '+money(p.cost));
+      return {text: over
+        ? `排出来了，但超了 ${money(p.cost-S.profile.budget)}。已经换过 3 次菜，再压就要砍份量，我不砍——你定改预算还是改菜。`
+        : `下周排好了：${p.days.filter(d=>d.cook).length} 天做饭，合计 ${money(p.cost)}，预算还剩 ${money(S.profile.budget-p.cost)}。忌口、重复、时长、预算四条都过了。`,
+        card:planCard(), chips:[['p4','清单发我'],['p3','周四换成鱼'],['p7','这周最好吃的是哪道？']]};
+    }},
+  /* 3 单日替换 */
+  p3:{ tools:['看你的口味','筛菜'], run(){
+      if(!S.plan) return {text:'还没有计划，得先排一版才能换。', chips:[['p2','排一下下周的晚饭']]};
+      const thu = S.plan.days.find(d=>d.dow==='周四');
+      const cur = thu && thu.dishId ? DISH(thu.dishId) : null;
+      const used = S.plan.days.map(d=>d.dishId).filter(Boolean);
+      let cands = DISHES.filter(x=> hardOK(x, true) && used.indexOf(x.id)<0 && (!cur || x.main!==cur.main));
+      cands.sort((a,b)=> (b.main==='鱼'?1:0)-(a.main==='鱼'?1:0) || scoreOf(b)-scoreOf(a) || a.min-b.min);
+      const pick = cands.slice(0,3);
+      if(!pick.length) return {text:'周四换不出合适的了：忌口和 30 分钟上限把能选的都筛掉了。', chips:null};
+      const card = `<div class="chatcard">${pick.map(x=>`
+          <div class="r"><span>${x.name}<br><span style="font-size:11px;color:#8b887e">${x.min} 分钟 · ${x.main} · ${money(costOf(x.id))}</span></span>
+          <button class="pill" data-act="chatswap" data-v="${x.id}" data-i="${thu.i}">换成这个</button></div>`).join('')}</div>`;
+      return {text:`周四现在是「${cur?cur.name:'空着'}」。按忌口、同主料不连续、30 分钟上限筛完，能换的有 ${pick.length} 个：`, card, chips:null};
+    }},
+  /* 4 清单 */
+  p4:{ tools:['汇总清单','查附近菜场'], run(){
+      if(!S.profile) return {text:'还不知道你几口人吃饭，先说一句。', chips:[['p1','我一个人住，不吃辣，一周做四天晚饭']]};
+      if(!S.plan) return {text:'清单是跟着计划算的，先排一版。', chips:[['p2','排一下下周的晚饭']]};
+      return {text:'同一食材跨菜合并了，克数向上取整到能买到的量，调料按整包算。价格是参考价。', card:listCard(), chips:[['p3','周四换成鱼'],['p5','下一步']]};
+    }},
+  /* 5 下一步 */
+  p5:{ tools:['翻到下一步'], run(){
+      const fresh = !cookState.dishId;
+      const d = pickDishForCook();
+      if(!d) return {text:'还没有排计划，也没进厨房。先排一版？', chips:[['p2','排一下下周的晚饭']]};
+      if(!fresh && cookState.step < d.steps.length-1) cookState.step++;
+      return {text:`${d.name}　第 ${cookState.step+1} / ${d.steps.length} 步：\n${d.steps[cookState.step]}`,
+        card:`<div class="chatbtns"><button class="pri" data-act="chat" data-v="p5">下一步</button><button data-act="cook" data-v="${d.id}">大字模式</button></div>`,
+        chips:[['p6','计时十五分钟']]};
+    }},
+  /* 6 计时 */
+  p6:{ tools:['起计时'], run(){
+      const d = pickDishForCook();
+      if(!d) return {text:'还没有在做的菜，先排计划再开火。', chips:[['p2','排一下下周的晚饭']]};
+      startChatTimer(15*60);
+      return {text:`${d.name}：计时 15 分钟开始，到点会响。`, 
+        card:`<div class="chatcard"><div class="r"><span>倒计时</span><span class="timer" id="chatTimer">15:00</span></div></div>
+        <div class="chatbtns"><button data-act="chat" data-v="p5">下一步</button><button data-act="cook" data-v="${d.id}">大字模式</button></div>`,
+        chips:[['p5','下一步']]};
+    }},
+  /* 7 T-3 反馈 */
+  p7:{ tools:['看你的口味'], run(){
+      if(!S.plan) return {text:'还没有计划，先排一版再来评。', chips:[['p2','排一下下周的晚饭']]};
+      const pool = S.plan.days.filter(d=>d.cook && d.dishId);
+      if(!pool.length) return {text:'这周没有能反馈的菜。', chips:null};
+      const card = `<div class="chatcard">${pool.map(d=>{
+          const dish = DISH(d.dishId);
+          return `<div class="r"><span>${dish.name}</span><span style="display:flex;gap:6px">
+            <button class="pill" data-act="chatbest" data-v="${dish.id}">最好吃</button>
+            <button class="pill" data-act="chatworst" data-v="${dish.id}">最不好吃</button></span></div>`;
+        }).join('')}</div>`;
+      return {text:'两问，点一下就行：这周哪道最好吃，哪道最不好吃？点完我记进你的口味里。', card, chips:null};
+    }},
+  /* 8 菜品介绍 */
+  p8:{ tools:['看菜谱'], run(){
+      const d = DISH('d7');
+      if(S.profile && S.profile.avoid.indexOf('含辣')>=0){
+        return {text:'你现在记了不吃辣，麻婆豆腐是含辣的，整道被排除了。给你两个相近的：番茄炒蛋、蒜蓉西兰花。想看哪道的做法？',
+          card:`<div class="chatbtns"><button class="pri" data-act="chatdish" data-v="d1">番茄炒蛋</button><button data-act="chatdish" data-v="d3">蒜蓉西兰花</button></div>`, chips:null};
+      }
+      return {text:`麻婆豆腐：麻辣、20 分钟、一般难度。分三步：`, card:dishCard('d7'), chips:[['p2','排一下下周的晚饭']]};
+    }}
+};
+
+function startChatTimer(sec){
+  if(chatTimerH){ clearInterval(chatTimerH); chatTimerH = null; }
+  cookState.left = sec;
+  const paint = ()=>{ const el = $('chatTimer'); if(el) el.textContent = fmtTime(Math.max(0,cookState.left)); };
+  paint();
+  chatTimerH = setInterval(()=>{
+    cookState.left--;
+    paint();
+    if(cookState.left <= 0){ clearInterval(chatTimerH); chatTimerH=null; toast('时间到了'); }
+  }, 1000);
+}
+
+function sendIntent(id){
+  const it = CHAT_INTENTS[id]; if(!it) return;
+  ensureChat(); sheetOpen = false;
+  const userMsg = {role:'me', text: SAY[id] || id, t:nowHM()};
+  const aiMsg = {role:'ai', trace:[], card:'', text:'', busy:true, t:nowHM()};
+  S.chat.push(userMsg, aiMsg);
+  if(S.chat.length>40) S.chat = S.chat.slice(-40);
+  S.quick = null; save(); render(); scrollChat();
+
+  let i = 0;
+  const step = ()=>{
+    if(i < it.tools.length){
+      aiMsg.trace.push(it.tools[i]); i++;
+      save(); render(); scrollChat();
+      setTimeout(step, 300); return;
+    }
+    const out = it.run ? it.run() : {text:''};
+    aiMsg.text = out.text || '';
+    aiMsg.card = out.card || '';
+    aiMsg.busy = false;
+    S.quick = out.chips || quickChips();
+    save(); render(); scrollChat();
+  };
+  setTimeout(step, 340);
+}
+
+function chatSheet(){
+  if(!sheetOpen) return '';
+  const rows = SAY_LIST.map(x=>`
+    <button data-act="sheetpick" data-v="${x.k}">
+      <span class="q">${x.q}</span>
+      <span class="w">${x.w}</span>
+    </button>`).join('');
+  return `<div class="sheetmask" data-act="sheetclose">
+    <div class="sheet" data-act="sheetstay">
+      <button class="x" data-act="sheetclose" title="关闭">✕</button>
+      <p class="tt2">说一句</p>
+      <p class="sub2">点一句直接发出去。</p>
+      ${rows}
+      <button data-act="go" data-v="me" style="border-style:dashed;color:#8b887e"><span class="q">看我的口味与记录</span></button>
+    </div>
+  </div>`;
+}
+
+function viewChat(){
+  ensureChat();
+  const msgs = S.chat.map(m=>{
+    const t = m.t ? `<div class="time">${m.t}</div>` : '';
+    if(m.role==='me'){
+      return `<div class="msgrow me"><div class="bubwrap"><div class="bub">${esc(m.text)}</div>${t}</div></div>`;
+    }
+    const body = (m.busy && !(m.trace&&m.trace.length))
+      ? `<div class="dots"><span></span><span></span><span></span></div>`
+      : esc(m.text||'').replace(/\n/g,'<br>');
+    const tr = (m.trace && m.trace.length)
+      ? `<div class="trace">${m.trace.map(x=>`<span>${x} ✓</span>`).join('')}${m.busy?'<span class="run">运行中…</span>':''}</div>`
+      : (m.busy?'':'');
+    return `<div class="msgrow"><div class="ava">菜</div><div class="bubwrap"><div class="bub">${body}${m.card||''}${tr}</div>${t}</div></div>`;
+  }).join('');
+  return `<div class="chatpage">${msgs}
+    </div>
+    <div class="composer">
+      <button class="fake" data-act="sheet">说一句…（点这里选）</button>
+      <button class="mic" data-act="mic">🎙</button>
+    </div>
+    ${chatSheet()}`;
+}
+
+/* ---------- 交互 ---------- */
+document.addEventListener('click', e=>{
+  const nav = e.target.closest('nav.tab button');
+  if(nav){ route = nav.dataset.go; render(); return; }
+
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const act = el.dataset.act;
+  const v = el.dataset.v;
+
+  if(act==='go'){ route = v; render(); return; }
+
+  if(act==='chat'){ sendIntent(v); return; }
+
+  if(act==='chatdefault'){
+    if(!S.profile) S.profile = defProfile();
+    log('建档','按默认值排');
+    sendIntent('p2'); return;
+  }
+
+  if(act==='chatconfirm'){
+    if(!S.plan){ toast('还没有计划'); return; }
+    S.plan.confirmed = true;
+    S.plan.days.filter(d=>d.cook && d.dishId).forEach(d=>{
+      if(!S.history.some(h=>h.date===d.date && h.dishId===d.dishId)){
+        S.history.push({dishId:d.dishId, date:d.date, dow:d.dow});
+      }
+    });
+    log('确认','计划 v'+S.plan.version+' · '+money(S.plan.cost));
+    S.chat.push({role:'ai', trace:['存计划','汇总清单'], busy:false, t:nowHM(),
+      text:'确认了，记进这周的吃过记录。清单按这版算，第 4 天我会来问你哪道最好吃。', card:listCard()});
+    S.quick = quickChips(); save(); render(); scrollChat(); toast('已确认');
+    return;
+  }
+
+  if(act==='chatfb'){
+    const d = DISH(v); if(!d) return;
+    d.t.forEach(t=>{ S.neg[t] = (S.neg[t]||0) + 1; });
+    if(S.blacklist.indexOf(d.id)<0) S.blacklist.push(d.id);
+    log('反馈','不好吃：'+d.name);
+    S.chat.push({role:'ai', trace:['记住口味'], busy:false, t:nowHM(),
+      text:`记下了：${d.name} 以后不排，${d.t.slice(0,2).join('、')}这类也降权。要不要按新偏好重排下周？`,
+      card:`<div class="chatbtns"><button class="pri" data-act="chat" data-v="p2">重排下周</button><button data-act="chat" data-v="p7">继续评</button></div>`});
+    S.quick = quickChips(); save(); render(); scrollChat(); toast('偏好已更新');
+    return;
+  }
+
+  if(act==='chatbest' || act==='chatworst'){
+    const d = DISH(v); if(!d) return;
+    if(act==='chatbest'){
+      d.t.forEach(t=>{ S.pos[t] = (S.pos[t]||0) + 1; });
+      log('反馈','好吃：'+d.name);
+      S.chat.push({role:'ai', trace:['记住口味'], busy:false, t:nowHM(),
+        text:`记下了：${d.name} 最好吃，「${d.t.slice(0,2).join('、')}」这类下次多排。`,
+        card:`<div class="chatbtns"><button class="pri" data-act="chat" data-v="p7">再评一道</button><button data-act="chat" data-v="p2">排下周</button></div>`});
+    } else {
+      d.t.forEach(t=>{ S.neg[t] = (S.neg[t]||0) + 1; });
+      if(S.blacklist.indexOf(d.id)<0) S.blacklist.push(d.id);
+      log('反馈','不好吃：'+d.name);
+      S.chat.push({role:'ai', trace:['记住口味'], busy:false, t:nowHM(),
+        text:`记下了：${d.name} 最不好吃，暂时不排了。`,
+        card:`<div class="chatbtns"><button class="pri" data-act="chat" data-v="p7">再评一道</button><button data-act="chat" data-v="p2">排下周</button></div>`});
+    }
+    S.quick = quickChips(); save(); render(); scrollChat(); toast('偏好已更新');
+    return;
+  }
+
+  if(act==='chatswap'){
+    const day = S.plan ? S.plan.days.find(d=>d.i===+el.dataset.i) : null;
+    if(!day || !v) return;
+    const oldCost = S.plan.cost;
+    day.dishId = v; day.cook = true;
+    S.plan.cost = planCost(S.plan);
+    log('替换', day.dow+' 换成 '+DISH(v).name);
+    S.chat.push({role:'ai', trace:['校验计划'], busy:false, t:nowHM(),
+      text:`${day.dow}换成「${DISH(v).name}」了。清单合计 ${money(S.plan.cost)}，差价 ${S.plan.cost-oldCost>0?'+':''}${money(S.plan.cost-oldCost)}。`,
+      card:planCard()});
+    S.quick = quickChips(); save(); render(); scrollChat(); toast('换好了');
+    return;
+  }
+
+  if(act==='chatdish'){
+    S.chat.push({role:'ai', trace:['看菜谱'], busy:false, t:nowHM(), text:'做法在这儿：', card:dishCard(v)});
+    S.quick = quickChips(); save(); render(); scrollChat();
+    return;
+  }
+
+  if(act==='sheet'){ sheetOpen = true; render(); return; }
+  if(act==='sheetstay'){ return; }
+  if(act==='sheetclose'){ sheetOpen = false; render(); return; }
+  if(act==='sheetpick'){ sheetOpen = false; sendIntent(v); return; }
+  if(act==='mic'){ toast('语音还在做，先点左边选一句'); return; }
+
+  /* ---- 增删改查 ---- */
+  if(act==='chatclear'){
+    if(!confirm('清空对话记录？口味、计划、清单都保留。')) return;
+    S.chat = []; S.quick = null; sheetOpen = false;
+    ensureChat(); log('清空','对话记录'); save(); render(); toast('对话已清空'); return;
+  }
+  if(act==='clearlog'){
+    if(!S.log.length){ toast('本来就没有记录'); return; }
+    S.log = []; save(); render(); toast('运行记录已清空'); return;
+  }
+  if(act==='clearprofile'){
+    if(!confirm('清空口味？清掉之后计划和清单都要重排。')) return;
+    S.profile = null; S.plan = null; S.checked = {}; S.order = null; S.orderDraft = null;
+    S.removed = []; S.extra = [];
+    log('清空','口味'); save(); route='setup'; render(); toast('口味已清空'); return;
+  }
+  if(act==='clearplan'){
+    if(!confirm('删掉这周计划？清单、订单也一起清掉。')) return;
+    S.plan = null; S.checked = {}; S.order = null; S.orderDraft = null; S.removed = []; S.extra = [];
+    log('删除','整周计划'); save(); route='plan'; render(); toast('计划已删'); return;
+  }
+  if(act==='dayoff'){
+    if(!S.plan) return;
+    const day = S.plan.days.find(d=>d.i===+el.dataset.i); if(!day) return;
+    day.cook = false; day.dishId = null;
+    S.plan.cost = planCost(S.plan);
+    log('删除', day.dow+' 不做了'); save(); render(); toast(day.dow+' 不做了'); return;
+  }
+  if(act==='dayon'){
+    if(!S.plan) return;
+    const day = S.plan.days.find(d=>d.i===+el.dataset.i); if(!day) return;
+    const used = S.plan.days.map(d=>d.dishId).filter(Boolean);
+    let cands = DISHES.filter(x=> hardOK(x, day.i<5) && used.indexOf(x.id)<0);
+    if(!cands.length) cands = DISHES.filter(x=> hardOK(x, day.i<5, true) && used.indexOf(x.id)<0);
+    if(!cands.length){ toast('没有能排的菜了'); return; }
+    cands.sort((a,b)=> scoreOf(b)-scoreOf(a) || a.min-b.min);
+    const pick = cands[0];
+    day.cook = true; day.dishId = pick.id; day.relaxed = pick.min > (S.profile?S.profile.maxMin:30);
+    S.plan.cost = planCost(S.plan);
+    log('新增', day.dow+' 排上 '+pick.name); save(); render(); toast('排上「'+pick.name+'」'); return;
+  }
+  if(act==='delitem'){
+    if(!S.removed) S.removed = [];
+    if(S.removed.indexOf(v)<0) S.removed.push(v);
+    if(S.extra) S.extra = S.extra.filter(x=>x.n !== v);
+    delete S.checked[v];
+    log('删除','清单项 '+v); save(); render(); toast('删了 ' + v); return;
+  }
+  if(act==='additem'){
+    const p = EXTRA_PRESETS.find(x=>x.n===v); if(!p) return;
+    if(!S.extra) S.extra = [];
+    if(!S.extra.some(x=>x.n===p.n)) S.extra.push({n:p.n, cat:p.cat, show:p.show, cost:p.cost});
+    log('新增','清单项 '+p.n); save(); render(); toast('加了 ' + p.n); return;
+  }
+  if(act==='undel'){
+    S.removed = []; save(); render(); toast('已恢复'); return;
+  }
+  if(act==='unban'){
+    S.blacklist = S.blacklist.filter(x=>x !== v);
+    log('撤销','解除 '+(DISH(v)?DISH(v).name:v)); save(); render(); toast('解除了'); return;
+  }
+  if(act==='delhis'){
+    const i = +v, h = S.history[i]; if(!h) return;
+    const d = DISH(h.dishId);
+    if(d) d.t.forEach(t=>{
+      if(S.pos[t]) S.pos[t] = Math.max(0, S.pos[t]-1);
+      if(S.neg[t]) S.neg[t] = Math.max(0, S.neg[t]-1);
+    });
+    S.history.splice(i,1);
+    log('撤销','删除反馈 '+(d?d.name:'—')); save(); render(); toast('记录已删'); return;
+  }
+
+  if(act==='ppl' || act==='days' || act==='max' || act==='budget' || act==='tools'){
+    if(!S.profile) S.profile = defProfile();
+    if(act==='ppl') S.profile.people = +v;
+    if(act==='days') S.profile.days = +v;
+    if(act==='max') S.profile.maxMin = +v;
+    if(act==='budget') S.profile.budget = +v;
+    if(act==='tools') S.profile.tools = v;
+    save(); render(); return;
+  }
+
+  if(act==='avoid'){
+    if(!S.profile) S.profile = defProfile();
+    const a = S.profile.avoid, i = a.indexOf(v);
+    if(i>=0) a.splice(i,1); else a.push(v);
+    save(); render(); return;
+  }
+
+  if(act==='taste'){
+    if(!S.profile) S.profile = defProfile();
+    if(!S.profile.taste) S.profile.taste = [];
+    const a = S.profile.taste, i = a.indexOf(v);
+    if(i>=0) a.splice(i,1); else a.push(v);
+    save(); render(); return;
+  }
+
+  if(act==='start'){
+    if(!S.profile) S.profile = defProfile();
+    log('建档', S.profile.people+'人 · 忌口'+(S.profile.avoid.length||'无')+' · 口味'+((S.profile.taste&&S.profile.taste.length)||'默认'));
+    generate(); return;
+  }
+
+  if(act==='gen'){
+    if(!S.profile){ defOpen = true; render(); return; }
+    defOpen = false; generate(); return;
+  }
+
+  if(act==='defclose'){ defOpen = false; render(); return; }
+
+  if(act==='gendefault'){
+    defOpen = false;
+    if(!S.profile) S.profile = defProfile();
+    log('建档','按默认值排');
+    generate(); return;
+  }
+
+  if(act==='confirm'){
+    S.plan.confirmed = true;
+    S.plan.days.filter(d=>d.cook && d.dishId).forEach(d=>{
+      S.history.push({dishId:d.dishId, date:d.date, dow:d.dow});
+    });
+    log('确认', '计划 v'+S.plan.version+' · '+money(S.plan.cost));
+    save(); render(); toast('已确认，清单可以照着买了'); return;
+  }
+
+  if(act==='swap'){
+    const i = +el.dataset.i;
+    const day = S.plan.days.find(d=>d.i===i);
+    const nowIds = S.plan.days.map(d=>d.dishId).filter(Boolean);
+    let cands = DISHES.filter(x=> hardOK(x, i<5) && !nowIds.includes(x.id) && x.main !== (DISH(day.dishId)||{}).main);
+    if(cands.length < 3) cands = DISHES.filter(x=> hardOK(x, i<5) && !nowIds.includes(x.id));
+    cands.sort((a,b)=> scoreOf(b)-scoreOf(a) || a.min-b.min);
+    const pick = cands.slice(0,3);
+    if(!pick.length){ toast('没有可替换的菜了'); return; }
+    openSwapSheet(day, pick);
+    return;
+  }
+
+  if(act==='ck'){
+    S.checked[v] = !S.checked[v]; save(); render(); return;
+  }
+
+  if(act==='copy'){
+    const rows = listRows();
+    const txt = rows.map(r=> r.cat+'｜'+r.n+' '+r.show+'　'+money(r.cost)).join('\n');
+    copyText('【本周采购清单】\n'+txt+'\n合计 '+money(rows.reduce((s,r)=>s+r.cost,0)));
+    return;
+  }
+
+  if(act==='deeplink'){
+    log('采购', '跳转淘宝闪购');
+    window.open('https://chaoshi.taobao.com/', '_blank');
+    return;
+  }
+
+  if(act==='orderOpen'){
+    if(!S.plan){ toast('还没有计划'); return; }
+    if(S.order && S.order.status < 4){ toast('订单在路上，' + ORDER_STEPS[S.order.status]); return; }
+    S.orderDraft = {addr:'家（望京西园）', slot:'尽快送达（30 分钟内）'};
+    render(); return;
+  }
+  if(act==='orderAddr' || act==='orderSlot'){
+    if(!S.orderDraft) return;
+    if(act==='orderAddr') S.orderDraft.addr = v; else S.orderDraft.slot = v;
+    render(); return;
+  }
+  if(act==='orderClose'){ S.orderDraft = null; render(); return; }
+  if(act==='orderAgain'){ S.order = null; S.orderDraft = {addr:'家（望京西园）', slot:'尽快送达（30 分钟内）'}; render(); return; }
+  if(act==='orderConfirm'){
+    const rows = liveRows();
+    if(!rows.length){ toast('清单空了'); return; }
+    const total = rows.reduce((s,r)=>s+r.cost,0);
+    const miss = rows.find(r=>r.cat==='调料') || rows[rows.length-1];
+    S.order = {
+      no: 'TB' + String(Date.now()).slice(-8),
+      addr: S.orderDraft ? S.orderDraft.addr : '家（望京西园）',
+      slot: S.orderDraft ? S.orderDraft.slot : '尽快送达（30 分钟内）',
+      total: Math.round(total*10)/10,
+      status: 0,
+      missing: miss ? `${miss.n} 缺货，已自动换成同规格替代品，金额不变` : ''
+    };
+    S.orderDraft = null;
+    log('下单', '淘宝闪购 · '+money(total)+' · '+rows.length+' 项');
+    save(); render(); advanceOrder(); toast('已提交，正在接单');
+    return;
+  }
+
+  if(act==='cook'){
+    cookState = {dishId:v, step:0, left:DISH(v).timer||0, timer:null};
+    log('做饭', DISH(v).name);
+    route='cook'; render(); return;
+  }
+  if(act==='cookExit'){ stopTimer(); cookState={dishId:null, step:0, left:0, timer:null}; render(); return; }
+  if(act==='cookDone'){ stopTimer(); toast('这道记下了'); cookState={dishId:null, step:0, left:0, timer:null}; route='fb'; render(); return; }
+
+  if(act==='step'){
+    const d = DISH(cookState.dishId);
+    const n = cookState.step + (+v);
+    if(n<0 || n>=d.steps.length) return;
+    cookState.step = n; render(); return;
+  }
+
+  if(act==='timer'){
+    if(v==='start') startTimer(); else stopTimer(true);
+    return;
+  }
+
+  if(act==='fbbest'){ fbChoice.best = v; render(); return; }
+  if(act==='fbworst'){ fbChoice.worst = v; render(); return; }
+  if(act==='fbban'){ fbChoice.ban = !fbChoice.ban; render(); return; }
+
+  if(act==='fbsave' || act==='fbskip'){
+    applyFeedback(act==='fbsave');
+    return;
+  }
+
+  if(act==='edit'){ defOpen = false; route='setup'; render(); return; }
+
+  if(act==='replan'){
+    S.plan = null; generate(); return;
+  }
+
+  if(act==='reset'){
+    if(confirm('清空口味、计划和记录？')){
+      localStorage.removeItem(KEY);
+      S = {profile:null, plan:null, history:[], pos:{}, neg:{}, blacklist:[], checked:{}, chat:[], quick:null, order:null, orderDraft:null, extra:[], removed:[], log:[]};
+      stopTimer(); route='chat'; render(); toast('已清空');
+    }
+    return;
+  }
+});
+
+/* 换菜选择面板（预制 3 个候选） */
+function openSwapSheet(day, pick){
+  const old = DISH(day.dishId);
+  const dlg = document.createElement('div');
+  dlg.className = 'sheetmask';
+  dlg.innerHTML = `
+    <div class="sheet">
+      <button class="x" data-close="1" title="关闭">✕</button>
+      <p class="tt2">${day.dow} ${day.date} · 换一道</p>
+      <p class="sub2">现在是「${old?old.name:'空着'}」。下面都过了忌口和 ${S.profile?S.profile.maxMin:30} 分钟上限。</p>
+      ${pick.map(p=>`<button data-pick="${p.id}">
+          <span class="q">${p.name}</span>
+          <span class="w">${p.min} 分钟 · ${p.main} · ${money(costOf(p.id))}</span>
+        </button>`).join('')}
+      <button class="btn ghost2" data-close="1">算了，不改</button>
+    </div>`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('click', ev=>{
+    const btn = ev.target.closest('[data-pick]');
+    if(btn){
+      day.dishId = btn.dataset.pick;
+      S.plan.cost = planCost(S.plan);
+      log('替换', day.dow+' 换成 '+DISH(day.dishId).name);
+      save(); dlg.remove(); render(); toast('换好了，差价已重算');
+    } else if(ev.target.closest('[data-close]') || ev.target === dlg){
+      dlg.remove();
+    }
+  });
+}
+
+/* 生成：给一点过程感，规则仍是同步算的 */
+function generate(){
+  if(genBusy) return;
+  if(!S.profile){ route = 'setup'; render(); toast('先花 30 秒定下偏好'); return; }
+  genBusy = true;
+  const app = $('app');
+  route = 'plan';
+  document.querySelectorAll('nav.tab button').forEach(b=>b.classList.toggle('on', b.dataset.go==='plan'));
+  const steps = ['按忌口筛掉不能吃的','按你爱吃的排顺序','避开最近吃过的','核对时长和预算','合并采购清单'];
+  let i = 0;
+  app.innerHTML = `<div class="card" style="padding:26px 20px;text-align:center">
+      <div style="font-size:26px;margin-bottom:10px">🍳</div>
+      <div style="font-size:14px;font-weight:600">正在排这一周</div>
+      <div class="mini" id="genStep" style="margin-top:6px">${steps[0]}</div>
+    </div>`;
+  const t = setInterval(()=>{
+    i++;
+    const s = $('genStep');
+    if(s && steps[i]) s.textContent = steps[i];
+    if(i >= steps.length){
+      clearInterval(t);
+      S.plan = buildPlan();
+      log('生成', '7 天 · '+(S.plan.days.filter(d=>d.cook).length)+' 天做饭 · '+money(S.plan.cost));
+      genBusy = false;
+      save(); render();
+    }
+  }, 200);
+}
+
+/* 反馈写回 */
+function applyFeedback(andReplan){
+  const {best, worst, ban} = fbChoice;
+  if(!best && !worst){ toast('先点一道菜'); return; }
+  if(best){
+    const d = DISH(best);
+    d.t.forEach(t=>{ S.pos[t] = (S.pos[t]||0) + 1; });
+    log('反馈', '好吃：'+d.name);
+  }
+  if(worst){
+    const d = DISH(worst);
+    d.t.forEach(t=>{ S.neg[t] = (S.neg[t]||0) + 1; });
+    log('反馈', '不好吃：'+d.name);
+    if(ban && S.blacklist.indexOf(worst)<0) S.blacklist.push(worst);
+  }
+  fbChoice = {best:null, worst:null, ban:false};
+  save();
+
+  if(andReplan){
+    S.plan = null;
+    route = 'plan';
+    toast('记下了，正在排下周');
+    generate();
+  } else {
+    render();
+    toast('记下了');
+  }
+}
+
+/* 计时器 */
+function startTimer(){
+  const d = DISH(cookState.dishId);
+  if(!cookState.left) cookState.left = d.timer;
+  if(cookState.timer) return;
+  cookState.timer = setInterval(()=>{
+    cookState.left--;
+    const el = $('timerTxt');
+    if(el) el.textContent = fmtTime(Math.max(0, cookState.left));
+    if(cookState.left <= 0){
+      stopTimer();
+      toast('时间到了');
+    }
+  }, 1000);
+  render();
+}
+function stopTimer(redraw){
+  if(cookState.timer){ clearInterval(cookState.timer); cookState.timer = null; }
+  if(redraw) render();
+}
+
+function copyText(txt){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('清单已复制'), ()=>fallbackCopy(txt));
+  } else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('清单已复制'); }catch(e){ toast('复制失败，长按选择文本'); }
+  ta.remove();
+}
+
+/* 启动 */
+load();
+render();
+</script>
+</body>
+</html>
